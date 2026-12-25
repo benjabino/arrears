@@ -255,7 +255,7 @@ func races() -> void:
 	E("race", Vector3(-86, 0, 66.6), {id = "stay", n = "LONG STAY, SHORT TIME", par = 34.0, gold = 26.0, yaw = PI, pts = [Vector3(-101, 3.6, 86), Vector3(-86, 7.6, 100), Vector3(-71, 10.6, 86), Vector3(-86, 14.6, 100), Vector3(-101, 17.6, 86), Vector3(-86, 21.6, 100), Vector3(-71, 24.6, 86), Vector3(-86, 28.6, 98), Vector3(-80, 28.6, 82)]})
 	var c := []; for d in [28, 118, 208, 298, 388, 478, 568, 658, 748, 838, 928, 1018, 1090]: c.append(Vector3(-86 + cos(deg_to_rad(d)) * 13.5, minf(33, (d - 20) / 1080.0 * 33) + .6, sin(deg_to_rad(d)) * 13.5))
 	E("race", Vector3(-64, 0, -7), {id = "census", n = "CENSUS RUSH", par = 40.0, gold = 31.0, yaw = -PI / 2, pts = c})
-	E("race", Vector3(-78, 28, 84), {id = "wire", n = "WIRE TRANSFER", par = 13.0, gold = 8.5, yaw = PI / 2, pts = [Vector3(-60, 29.4, 86.4), Vector3(-36, 25.0, 87.5), Vector3(-4.6, 19.2, 89.6)]})
+	E("race", Vector3(-78, 28, 84), {id = "wire", n = "WIRE TRANSFER", par = 7.0, gold = 5.0, yaw = PI / 2, pts = [Vector3(-60, 29.4, 86.4), Vector3(-36, 25.0, 87.5), Vector3(-4.6, 19.2, 89.6)]})
 	var t := []; for v in [[0, 80.0, 1.0], [0, 96.0, 12.5], [0, 111.0, 21.6]]: t.append(Vector3(-v[1] * .7071 + 0.0, v[2], -v[1] * .7071))
 	for k in [2, 7, 12, 17]: var a: float = PI / 4 + 1.2 + k * .22; t.append(Vector3(-86 + cos(a) * 12.9, 21.6 + k * .75, -86 + sin(a) * 12.9))
 	E("race", Vector3(-54, 0, -66), {id = "tongue", n = "TONGUE TWISTER", par = 24.0, gold = 16.5, yaw = PI / 4, pts = t})

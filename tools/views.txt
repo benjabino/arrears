@@ -30,6 +30,6 @@ title|0,1,19|0,-.2|||1|phone|title
 play|0,1,24|0,-.15|||1|phone|playing
 play|0,1,19|2.6,-.1||talk|1|phone|talking
 play|0,1,19|0,-.2|moon|docket0|1|phone|docket
-play|0,1,19|0,-.2||docket1|1|phone|found things
-play|75,1,-6|-1.4,-.1|||1|phone|near a guard
+play|0,1,19|0,-.2||lots|1|phone|found things
+play|3.5,.2,60|2.75,-.12|||1|phone|near a guard
 play|-88,28,84|0,-.1||shop|1|phone|shop

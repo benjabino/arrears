@@ -92,6 +92,8 @@ void fragment(){
 	} else if(pat==15){ // wood / shelves of files
 		float r=h21(floor(vec2(uv.x*2.6,uv.y/1.4))); base=mix(base,vec3(r,.35+.4*fract(r*7.),fract(r*13.)*.8),step(.12,fract(uv.y/1.4))*.75); mark=max(smoothstep(.4,.49,abs(fract(uv.x*2.6)-.5)),step(fract(uv.y/1.4),.12))*.8*(1.-far);
 	}
+	// walls sit back so that what you can use comes forward
+	if(abs(wn.y)<.5&&(pat==0||pat==1||pat==3||pat==5||pat==8||pat==9||pat==10||pat==15)&&base.r<max(base.g,base.b)*6.) base=mix(vec3(dot(base,vec3(.3,.55,.15))),base,.86)*.66;
 	// ink
 	float dark=clamp((1.02-tone*1.12)*.86,0.,.70);
 	vec2 cutuv=uv; float side=wp.x*wp.z; // and cut in its own direction

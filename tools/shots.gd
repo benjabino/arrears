@@ -15,6 +15,8 @@ func _initialize() -> void:
 		elif a[4] == "stamp": g.hud.stamp("DENIED", "They've taken your glide."); g.hud.st.t = .4
 		elif a[4] == "pad": g.hud.keypad(g.doors[0])
 		elif a[4] == "end": g.save.end = "FORGIVE"; g.hud.over = "end"
+		elif a[4] == "lots": g.hud.page = 1; for k in 23: g.save.lots[str(k)] = 1
+		if a[4] == "lots": g.hud.lotsel = 7; g.hud.freeze("docket")
 		elif a[4].begins_with("docket"): g.hud.page = int(a[4].right(1)); g.hud.freeze("docket"); g.hud.did = "moon"
 		elif a[4] != "": g.hud.freeze(a[4])
 		var n := int(float(a[5]) * 10)

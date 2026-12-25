@@ -126,6 +126,18 @@ func _draw() -> void:
 	if not st.is_empty(): stampbox()
 func shade(a := .55) -> void: draw_rect(Rect2(0, 0, W, H), Color(.05, .0, .14, a))
 
+func thing(i: int, c: Vector2, k: float) -> void: # a found object, drawn flat from its own shapes
+	var a: Array = Lots.L[i][2].duplicate(); a.sort_custom(func(x, y): return x[3] < y[3])
+	for pass_ in 2:
+		for q in a:
+			var col := INK if pass_ == 0 else Color(Lots.C[q[7]]); var g2 := 2.0 if pass_ == 0 else 0.0; var p := c + Vector2(q[1], -q[2]) * k; var pts := PackedVector2Array()
+			match q[0]:
+				"s": for j in 20: pts.append(p + Vector2(cos(TAU * j / 20) * (q[4] * k + g2), sin(TAU * j / 20) * (q[5] * k + g2)))
+				"b": var h := Vector2(q[4], q[5]) * k * .5 + Vector2(g2, g2); draw_rect(Rect2(p - h, h * 2), col); continue
+				"c": var h: float = q[6] * k * .5 + g2; if h <= 2.0: continue
+				"k": draw_line(p - Vector2(0, q[5] * k * .5 + g2), p + Vector2(0, q[5] * k * .5 + g2), col, q[4] * k * 2 + g2 * 2); continue
+			if q[0] == "c": var h: float = q[6] * k * .5 + g2; pts = PackedVector2Array([p + Vector2(-q[4] * k - g2, -h), p + Vector2(q[4] * k + g2, -h), p + Vector2(q[5] * k + g2, h), p + Vector2(-q[5] * k - g2, h)])
+			draw_colored_polygon(pts, col)
 func title() -> void:
 	var t: float = g.T; draw_rect(Rect2(0, H - 178, W, 178), INK); draw_rect(Rect2(0, H - 178, W, 5), GOLD)
 	for j in 6:
@@ -144,9 +156,9 @@ func play() -> void:
 	if not g.run.is_empty(): txo(D, "%.1f" % g.run.t, Vector2(W * .5, 104), 38, GOLD if g.run.t < g.run.e.gold else (PAPER if g.run.t < g.run.e.par else PINK), 1); var s2: Vector2 = g.cam.unproject_position(g.ringn.position); if g.cam.is_position_behind(g.ringn.position): s2 = Vector2(W - s2.x, H * .7)
 	if not g.run.is_empty() and g.ringn: var q2: Vector2 = g.cam.unproject_position(g.ringn.position); if g.cam.is_position_behind(g.ringn.position) or not Rect2(60, 90, W - 120, H - 180).has_point(q2): var c2 := Vector2(W * .5, H * .5); var dv := (q2 - c2).normalized() * (-1 if g.cam.is_position_behind(g.ringn.position) else 1); var e2 := (c2 + dv * W).clamp(Vector2(sl + 60, 130), Vector2(W - sr - 60, H - 200)); draw_circle(e2, 17, INK); draw_circle(e2, 13, GOLD)
 	if lott > 0:
-		var a := clampf(lott * 2, 0, 1); var w := minf(W - 560, 620.0); var r := Rect2((W - w) * .5, H - 116 + (1 - a) * 130, w, 96); plate(r); tx(D, "LOT %d: %s" % [lotn + 1, Lots.L[lotn][0]], r.position + Vector2(w * .5, 44), 20, PINK, 1, w - 50); tx(B, Lots.L[lotn][1], r.position + Vector2(w * .5, 73), 19, INK, 1, w - 40)
-	for i in 7: wax(Vector2(W * .5 + (i - 3) * 42, 32), Words.ORDER[i], g.save.taken.has(Words.ORDER[i]))
-	button(Rect2(rx - 128, 18, 128, 48), "DOCKET", func(): page = 0; freeze("docket"), INK, GOLD, 18)
+		var a := clampf(lott * 2, 0, 1); var w := minf(W - 560, 620.0); var r := Rect2((W - w) * .5, H - 116 + (1 - a) * 130, w, 96); plate(r); thing(lotn, r.position + Vector2(62, 48), 42.0); tx(D, "LOT %d: %s" % [lotn + 1, Lots.L[lotn][0]], r.position + Vector2(w * .5 + 34, 44), 20, PINK, 1, w - 150); tx(B, Lots.L[lotn][1], r.position + Vector2(w * .5 + 34, 73), 19, INK, 1, w - 150)
+	for i in 7: wax(Vector2(W * .5 + (i - 3) * 50, 36), Words.ORDER[i], g.save.taken.has(Words.ORDER[i]), 19.0)
+	button(Rect2(rx - 150, 16, 150, 56), "DOCKET", func(): page = 0; freeze("docket"), INK, GOLD, 21)
 	# stick
 	if stick_id != -9: draw_arc(stick0, 72, 0, TAU, 48, Color(PAPER, .5), 3, true); rosette(stick0, 70, 12, .06, Color(PAPER, .3), 1.2, 0, 2); draw_circle(stick0 + stick * 72, 32, INK); draw_circle(stick0 + stick * 72, 28, GOLD)
 	else: var s := Vector2(x + 110, H - 118); draw_arc(s, 72, 0, TAU, 48, Color(PAPER, .22), 3, true); draw_circle(s, 26, Color(PAPER, .16))
@@ -154,10 +166,10 @@ func play() -> void:
 	var tg: Dictionary = g.target(); var f: Vector3 = p.global_position + Vector3.UP * .8; var al: String = tg.l if not tg.is_empty() else ("FLICK" if g.flick_target(f, p.facing) else "SNAP")
 	var jl := "LET GO" if p.st in ["climb", "wire"] else ("GLIDE" if not p.was_floor and not p.swimming and p.wall_t > .2 and not p.used_glide else "JUMP")
 	if p.st == "climb": jl = "LEAP"
-	btn = {jump = [Vector2(rx - 82, H - 92), 74.0, jl, GOLD], fist = [Vector2(rx - 226, H - 64), 52.0, "SLAM" if not p.was_floor and p.st == "move" else "FIST", MINT], act = [Vector2(rx - 196, H - 186), 52.0, al, PINK if al != "SNAP" else PAPER]}
+	btn = {jump = [Vector2(rx - 82, H - 92), 74.0, jl, GOLD], fist = [Vector2(rx - 236, H - 72), 62.0, "SLAM" if not p.was_floor and p.st == "move" else "FIST", MINT], act = [Vector2(rx - 206, H - 212), 62.0, al, PINK if al != "SNAP" else PAPER]}
 	for k in btn:
 		var b: Array = btn[k]; var on: bool = pressed.values().has(k); var r: float = b[1] * (.92 if on else 1.0); draw_circle(b[0], r, Color(INK, .82)); draw_arc(b[0], r - 3, 0, TAU, 48, b[3], 3, true); rosette(b[0], r * .88, 14, .08, Color(b[3], .55 if not on else 1.0), 1.3, t * .4, 2); if on: draw_circle(b[0], r * .7, Color(b[3], .3))
-		tx(D, b[2], b[0] + Vector2(0, 7), 24 if k == "jump" else 18, PAPER, 1, r * 1.5)
+		tx(D, b[2], b[0] + Vector2(0, 7), 26 if k == "jump" else 23, PAPER, 1, r * 1.6)
 	if p.gliding: draw_arc(btn.jump[0], 82, -PI / 2, -PI / 2 + TAU * p.glide_t / p.glide_max(), 40, MINT, 7, true)
 	if ripple > 0: pass
 	# pinned item
@@ -223,7 +235,9 @@ func docket() -> void:
 	elif page == 1:
 		var cw := (r.size.x * .56) / 8
 		for i in 40:
-			var q := Rect2(r.position.x + 30 + (i % 8) * cw, y0 + 98 + (i / 8) * 60, cw - 6, 54); var have: bool = g.save.lots.has(str(i)); draw_rect(q, GOLD if i == lotsel else (TEAL if have else Color(INK, .16))); draw_rect(q, INK, false, 2); tx(D, str(i + 1) if have else "?", q.get_center() + Vector2(0, 8), 20, PAPER if have and i != lotsel else INK, 1); hot.append([q, func(): lotsel = i; g.sfx("blip")])
+			var q := Rect2(r.position.x + 30 + (i % 8) * cw, y0 + 98 + (i / 8) * 60, cw - 6, 54); var have: bool = g.save.lots.has(str(i)); draw_rect(q, GOLD if i == lotsel else (TEAL if have else Color(INK, .16))); draw_rect(q, INK, false, 2); if have: thing(i, q.get_center(), 26.0)
+			else: tx(D, "?", q.get_center() + Vector2(0, 8), 20, INK, 1)
+			hot.append([q, func(): lotsel = i; g.sfx("blip")])
 		var px := r.position.x + r.size.x * .56 + 56; var pw := r.end.x - px - 40; var hv: bool = g.save.lots.has(str(lotsel)); tx(D, Lots.L[lotsel][0] if hv else "UNCLAIMED", Vector2(px, y0 + 128), 26, PINK, 0, pw); para(Lots.L[lotsel][1] if hv else "Still out there somewhere. Look where there's no reason to look.", Vector2(px, y0 + 146), pw, 22, INK)
 		tx(B, "%d of 40 found. 3 coins each." % g.save.lots.size(), Vector2(px, y0 + 268), 20, TEAL.darkened(.35)); tx(D, "CUFFS", Vector2(px, y0 + 312), 20, INK)
 		for i in 5: var ok: bool = g.save.lots.size() >= i * 10; var q := Rect2(px + i * (pw / 5), y0 + 326, pw / 5 - 8, 56); draw_rect(q, INK); draw_rect(q.grow(-3), Glove.CUFF[i][0] if ok else Color(.6, .55, .6)); tx(D, "ON" if g.save.cuff == i else ("" if ok else str(i * 10)), q.get_center() + Vector2(0, 7), 17, PAPER, 1); hot.append([q, func(): if ok: g.save.cuff = i; g.pl.dress(); g.sfx("yes")])

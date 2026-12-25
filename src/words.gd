@@ -18,7 +18,7 @@ static func say(id: String, g: Callable, n: int, visits: int) -> Array: # n = ho
 		"tray":
 			if n >= 7: return ["That's all seven. The city of Mortmain is now fully repossessed.", "There's one line left on the docket. It just says THE CITY.", "Two stamps are on the plaza. FORECLOSE closes the account. FORGIVE gives everything back.", "I'm a tray. I can't tell you which."]
 			if visits == 0: return ["Good evening, Bailiff. You're the glove they sent.", "Mortmain is in arrears. Seven items, all beyond recovery. So: recover them.", "Whatever you take is gone for everybody. The city will have to manage. You will have to manage in it.", "Do them in any order. Tap DOCKET for the list, and pin one if you want an arrow.", "Jump three times running for height. Hold FIST and jump for distance. Press FIST in the air to slam.", "Press jump again in the air and hold it: you're a hand. Open up, and glide."]
-			return ["%d down, %d to go. The city says it feels a draught." % [n, 7 - n], "If a guard stamps you, you lose ten coins and your dignity. Snap your fingers to send them somewhere else.", "Striped rope can be climbed. Wires can be ridden. Cracked things want slamming."]
+			return ["%d down, %d to go. The city says it feels a draught." % [n, 7 - n], "If a guard stamps you, you lose ten coins and your dignity. Snap your fingers to send them somewhere else.", "A slam brings them running, so slam where you aren't going. Striped rope can be climbed. Wires can be ridden. Cracked things want slamming."]
 		"pensioner":
 			if g.call("moon"): return ["My knees have never felt better. The tide's in pieces, but my knees!"]
 			if g.call("face"): return ["I voted for him, you know. I couldn't pick him out now."]

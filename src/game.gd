@@ -181,15 +181,21 @@ func race_step(dt: float) -> void:
 
 # ---------- people ----------
 func make_warden(e: Dictionary) -> void: # a rubber stamp with one eye
-	var n := Node3D.new(); add_child(n); var b := Node3D.new(); n.add_child(b); var w := Color(.62, .12, .35); var y := Color(.05, .60, .56)
-	part(b, rbox(Vector3(1.7, .55, 1.15), .12), Vector3(0, .5, 0), y, true); part(b, rbox(Vector3(1.6, .24, 1.05), .05), Vector3(0, .16, 0), w, true); part(b, cylm(.24, .5, .9), Vector3(0, 1.2, 0), y, true); part(b, sph(.62), Vector3(0, 2.05, 0), y, true)
+	var n := Node3D.new(); add_child(n); var b := Node3D.new(); n.add_child(b); var w := Color(.9, .05, .3); var y := Color(.035, .02, .06)
+	part(b, rbox(Vector3(1.7, .55, 1.15), .12), Vector3(0, .5, 0), y, true, 0, y); part(b, rbox(Vector3(1.6, .24, 1.05), .05), Vector3(0, .16, 0), w, true, 0, y); part(b, cylm(.24, .5, .9), Vector3(0, 1.2, 0), y, true, 0, y); part(b, sph(.62), Vector3(0, 2.05, 0), y, true, 0, y)
 	var ey := part(b, sph(.44), Vector3(0, 2.1, .34), Color(1, .96, .84), true, 3, Color(.95, .25, .45)); part(b, cylm(.46, .52, .22), Vector3(0, 2.62, -.03), Color(.12, .08, .35), true); part(b, boxm(Vector3(.9, .08, .5)), Vector3(0, 2.52, .38), Color(.12, .08, .35), true)
+	for m2 in b.get_children(): m2.material_override = guard_mat(m2.material_override)
 	var cone := MeshInstance3D.new(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 12: for v in [Vector2(0, 0), Vector2(1, k), Vector2(1, k + 1)]: var a: float = (v.y / 12 - .5) * deg_to_rad(76); st.set_uv(Vector2(v.x, v.y / 12)); st.add_vertex(Vector3(sin(a), 0, cos(a)) * v.x * 13)
 	cone.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = cone_shader(); cone.material_override = m; cone.position.y = .22; n.add_child(cone)
 	var bub := Label3D.new(); bub.billboard = BaseMaterial3D.BILLBOARD_ENABLED; bub.font = load("res://font/diplomata-sc-latin-400-normal.woff2"); bub.font_size = 96; bub.pixel_size = .012; bub.outline_size = 30; bub.outline_modulate = Color(.05, .01, .15); bub.position.y = 3.7; bub.text = ""; n.add_child(bub)
 	var d := {n = n, b = b, ey = ey, cone = cone, cm = m, bub = bub, path = e.path, i = 0, dir = 1, p = e.path[0], home = e.path[0], st = "walk", t = randf() * 2, see = 0.0, yaw = 0.0, v = Vector3.ZERO, hop = randf(), night = wardens.size() % 2 == 1, look = Vector3.ZERO, loop = e.path.size() > 2 and e.path[0].distance_to(e.path[-1]) < 24 and absf(e.path[0].y - e.path[-1].y) < .5}
 	n.position = d.p; wardens.append(d)
+var gm := {}
+func guard_mat(m: ShaderMaterial) -> ShaderMaterial: # black with a white edge: nothing else in the city looks like this
+	if not gm.has(m):
+		var d := m.duplicate(); var o := ShaderMaterial.new(); o.shader = OL; o.set_shader_parameter("col", Color(1, .95, .85, 1)); o.set_shader_parameter("w", .05); d.next_pass = o; gm[m] = d
+	return gm[m]
 var _cone: Shader
 func cone_shader() -> Shader:
 	if not _cone: _cone = Shader.new(); _cone.code = "shader_type spatial; render_mode unshaded,cull_disabled,shadows_disabled,depth_draw_never; uniform float see=0.; void fragment(){ float s=step(.5,fract(UV.x*13.-TIME*1.2)); ALBEDO=mix(vec3(1.,.75,.1),vec3(1.,.1,.35),step(UV.x,see)); ALPHA=(s*.32+.10+step(UV.x,see)*.3)*(1.-smoothstep(.75,1.,UV.x)); }"
@@ -345,6 +351,7 @@ func ring_fx(p: Vector3, s := 9.0) -> void:
 func slam(p: Glove) -> void:
 	shake = .5; sfx("slam"); var r := 9.0 if up("lead") else 4.6; ring_fx(p.global_position + Vector3.UP * .2, r); puff(p.global_position, 12, Color(1, .93, .75), 8, .2)
 	for w in wardens: if w.n.visible and w.p.distance_to(p.global_position) < r: launch(w, (w.p - p.global_position).normalized() * Vector3(1, 0, 1), .8)
+	for w in wardens: if w.n.visible and w.p.distance_to(p.global_position) < 26 and w.st in ["walk", "back"]: w.st = "look"; w.look = p.global_position; w.t = 6 # everybody hears a slam
 	for q in pigs.duplicate(): if q.p.distance_to(p.global_position) < r * .7: smash_pig(q)
 	for i in p.get_slide_collision_count():
 		var c = p.get_slide_collision(i).get_collider()
