@@ -1,0 +1,35 @@
+play|0,1,24|0,-.15|||1|city|plaza
+play|0,62,70|.25,-.42|||0|city|overview north
+play|-40,40,-8|-2.4,-.30|||0|city|overview south
+play|-62,1,-51|.60,.16|||1|city|Mayor's head
+play|-3,1,-52|.1,.12|||1|city|bank
+play|70,1,-60|-.5,.12|||1|city|tenements
+play|58,1,3|-1.5,.08|||1|city|ministry
+play|80,.2,-4|-1.2,-.05|||1|city|ministry lobby
+play|-76,1,-3|2.0,.1|||1|city|census inside
+play|-80,21.3,-80|.8,.05|||1|city|inside the head
+play|0,.3,63|3.1,-.15|||1|city|harbour
+play|37,-5,56|0,-.02|||1|city|sewer
+play|-90,14,90|-1.0,-.1|||1|city|car park
+play|70,1,70|-2.4,.02|||1|city|farm
+play|30,1,30|.6,-.1|||1|city|side street
+play|-104,1,20|2.8,-.05|||1|city|edge of town
+play|18,.3,-33|0,-.1|||1|city|pawn shop
+play|18,.3,35|3.14,-.1|||1|city|telephone shop
+play|-60,1,-29|1.3,-.05|||1|city|census corner
+play|60,1,18|3.6,-.05|||1|city|ministry corner
+play|-20,26,60|3.0,-.45||| 1|change|harbour before
+play|-20,26,60|3.0,-.45|sea|| 1|change|sea taken
+play|-46,34,40|-.8,-.3|||0|change|city before
+play|-46,34,40|-.8,-.3|red||0|change|red taken
+play|-46,34,40|-.8,-.3|night||0|change|night taken
+play|-46,34,40|-.8,-.3|moon,sea,doors,red,names,face,night||0|change|everything taken
+play|-50,1,-54|.78,.2|face,names||1|change|face and names taken
+play|60,1,3|-1.5,.08|doors||1|change|doors taken
+title|0,1,19|0,-.2|||1|phone|title
+play|0,1,24|0,-.15|||1|phone|playing
+play|0,1,19|2.6,-.1||talk|1|phone|talking
+play|0,1,19|0,-.2|moon|docket0|1|phone|docket
+play|0,1,19|0,-.2||docket1|1|phone|found things
+play|75,1,-6|-1.4,-.1|||1|phone|near a guard
+play|-88,28,84|0,-.1||shop|1|phone|shop

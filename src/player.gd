@@ -10,6 +10,9 @@ var rope; var wire; var wire_s := 0.0; var wire_v := 0.0; var m0 := Vector3.ZERO
 var speed := 0.0; var swimming := false; var crouch := false; var spin := 0.0; var lock := false; var drafted := false
 var body: Node3D; var tilt: Node3D; var fingers := []; var pose := []; var palm: Node3D; var cuff: Node3D; var blob: MeshInstance3D; var squash := 1.0
 const G := 32.0
+const CUFF := [[Color(.10, .08, .35), Color(.35, .22, .8)], [Color(.75, .1, .4), Color(1, .75, .15)], [Color(.02, .45, .42), Color(.75, .95, .2)], [Color(1, .93, .75), Color(.1, .08, .3)], [Color(1, .7, .05), Color(1, .3, .55)]]
+var sleeve: MeshInstance3D
+func dress() -> void: sleeve.material_override = g.mat(CUFF[g.save.cuff][0], 2, CUFF[g.save.cuff][1], true)
 # finger poses: [pitch, spread, curl] for index, middle, ring, little, thumb
 const P := {
 	stand = [[.15, -.25, 1.6], [0, 0, .1], [0, 0, .1], [.15, .25, 1.6], [.9, 0, .5]], fist = [[-1.5, 0, 2.0], [-1.5, 0, 2.0], [-1.5, 0, 2.0], [-1.5, 0, 2.0], [1.2, 0, 1.2]],
@@ -24,16 +27,16 @@ func _ready() -> void:
 	var Y := Color(1, .80, .02); var Y2 := Color(1, .52, .05); var W := Color(.98, .95, .86); var N := Color(.10, .08, .35)
 	palm = Node3D.new(); tilt.add_child(palm)
 	var pm := BoxMesh.new(); pm.size = Vector3(.86, .66, .34)
-	g.part(palm, g.rbox(Vector3(.92, .74, .40), .17), Vector3(0, .32, 0), Y, true)
+	g.part(palm, g.rbox(Vector3(.92, .74, .40), .17), Vector3(0, .32, 0), Y, true, 6)
 	cuff = Node3D.new(); cuff.position.y = .68; palm.add_child(cuff)
-	g.part(cuff, g.cylm(.30, .36, .16), Vector3(0, .06, 0), Y2, true); g.part(cuff, g.cylm(.40, .44, .34), Vector3(0, .28, 0), W, true); g.part(cuff, g.cylm(.47, .43, .42), Vector3(0, .62, 0), N, true, 2, Color(.35, .22, .8)); g.part(cuff, g.cylm(.34, .34, .05), Vector3(0, .84, 0), Color(.03, .01, .06))
+	g.part(cuff, g.cylm(.30, .36, .16), Vector3(0, .06, 0), Y2, true, 6); g.part(cuff, g.cylm(.40, .44, .34), Vector3(0, .28, 0), W, true, 6); sleeve = g.part(cuff, g.cylm(.47, .43, .42), Vector3(0, .62, 0), N, true, 2, Color(.35, .22, .8)); dress(); g.part(cuff, g.cylm(.34, .34, .05), Vector3(0, .84, 0), Color(.03, .01, .06))
 	g.part(cuff, g.sph(.10), Vector3(.40, .28, .10), Color(1, .75, .1), true)
 	for k in 3: g.part(palm, g.caps(.035, .34), Vector3(-.2 + k * .2, .34, .20), Y2)
 	for i in 5:
 		var th := i == 4; var f := Node3D.new(); f.position = Vector3(-.33 + i * .22, .02, 0) if not th else Vector3(.40, .30, .06); palm.add_child(f)
 		var l1 := .44 if not th else .34; var l2 := .40 if not th else .3; var r := .125 if not th else .13
-		g.part(f, g.caps(r, l1 + r * 2), Vector3(0, -l1 * .5, 0), Y, true); var k := Node3D.new(); k.position.y = -l1; f.add_child(k)
-		g.part(k, g.caps(r * .96, l2 + r * 2), Vector3(0, -l2 * .5, 0), Y, true); g.part(k, g.sph(r * 1.06), Vector3(0, -l2, 0), Y2, true)
+		g.part(f, g.caps(r, l1 + r * 2), Vector3(0, -l1 * .5, 0), Y, true, 6); var k := Node3D.new(); k.position.y = -l1; f.add_child(k)
+		g.part(k, g.caps(r * .96, l2 + r * 2), Vector3(0, -l2 * .5, 0), Y, true, 6); g.part(k, g.sph(r * 1.06), Vector3(0, -l2, 0), Y2, true, 6)
 		fingers.append([f, k]); pose.append(Vector3.ZERO)
 	blob = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.7, 1.7); q.orientation = PlaneMesh.FACE_Y; blob.mesh = q; blob.top_level = true; blob.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var m := ShaderMaterial.new(); var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded,shadows_disabled; void fragment(){ float r=length(UV-.5)*2.; float a=atan(UV.y-.5,UV.x-.5); float o=smoothstep(1.,.94,r)*(1.-smoothstep(.80,.74,r)*.45); ALBEDO=vec3(.02,.0,.07); ALPHA=o*.8*step(.35,fract(a*1.2732+TIME*.3)+step(r,.76)); }"; m.shader = sh; blob.material_override = m; add_child(blob)
@@ -50,6 +53,7 @@ func press_act() -> void:
 	if lock or st in ["slam", "mantle"]: return
 	if g.context(): return
 	if act_t < .3: return
+	if g.save.lien == "flick": act_t = 0; g.sfx("no"); g.hud.note("Your flick has been seized."); return
 	act_t = 0; snapped = not g.flick_target(global_position, facing); g.flick(global_position + Vector3.UP * .8, facing, snapped)
 
 func _physics_process(dt: float) -> void:
@@ -101,7 +105,7 @@ func _physics_process(dt: float) -> void:
 	if jbuf > 0 and not swimming:
 		if coyote > 0:
 			if slam_t < .32: leap(23.0); chain = 0; g.sfx("boing", 1.2)
-			elif fist_held and speed > 5.0: leap(12.0); var d := (wish.normalized() if wish.length() > .1 else facing); velocity.x = d.x * 19; velocity.z = d.z * 19; chain = 0; spin = -.01; g.sfx("jump", .8)
+			elif fist_held and speed > 5.0 and g.save.lien != "leap": leap(12.0); var d := (wish.normalized() if wish.length() > .1 else facing); velocity.x = d.x * 19; velocity.z = d.z * 19; chain = 0; spin = -.01; g.sfx("jump", .8)
 			elif fist_held: leap(20.0); velocity -= facing * 3; chain = 0; spin = .01; g.sfx("jump", 1.3)
 			else:
 				chain = chain + 1 if chain_t > 0 and speed > 5 and chain < 3 else 1
@@ -109,7 +113,7 @@ func _physics_process(dt: float) -> void:
 				g.sfx("jump", [1.0, 1.15, 1.35][chain - 1])
 		elif wall_t < .16:
 			leap(15.5); velocity.x = wall_n.x * 11; velocity.z = wall_n.z * 11; facing = Vector3(wall_n.x, 0, wall_n.z).normalized(); wall_t = 9; chain = 0; g.sfx("jump", 1.1); g.puff(global_position + Vector3.UP * .6 - wall_n * .5, 5)
-		elif not used_glide and glide_t > 0 and jump_held: gliding = true; used_glide = true; jbuf = 0; velocity.y = maxf(velocity.y, 1.5); g.sfx("flap")
+		elif not used_glide and glide_t > 0 and jump_held and g.save.lien != "glide": gliding = true; used_glide = true; jbuf = 0; velocity.y = maxf(velocity.y, 1.5); g.sfx("flap")
 	fallv = velocity.y; var before := velocity
 	move_and_slide()
 	fl = is_on_floor()

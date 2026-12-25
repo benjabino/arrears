@@ -1,7 +1,7 @@
 extends Control
 # Drawn like a banknote. Every tappable thing registers itself while drawing.
 var g; var D: Font; var B: Font; var hot := []; var over := ""; var t0 := 0.0; var combo := 0; var combo_t := 0.0; var notes := []; var ripple := 0.0; var coin_p := 0.0; var hitstop := 0.0
-var who := ""; var lines := []; var li := 0; var lt := 0.0; var kd: Dictionary; var typed := ""; var did := ""; var st := {}; var page := 0; var wipe_ask := false
+var who := ""; var lines := []; var li := 0; var lt := 0.0; var kd: Dictionary; var typed := ""; var did := ""; var st := {}; var page := 0; var wipe_ask := false; var lotn := 0; var lott := 0.0; var lotsel := 0
 var stick_id := -9; var stick0 := Vector2.ZERO; var stick := Vector2.ZERO; var look_id := -9; var btn := {}; var pressed := {}; var S := 1.0; var W := 1280.0; var H := 590.0; var sl := 0.0; var sr := 0.0
 const INK := Color(.075, .02, .20); const PAPER := Color(.98, .92, .74); const MINT := Color(.42, .93, .70); const PINK := Color(1, .30, .58); const GOLD := Color(1, .76, .14); const TEAL := Color(.05, .55, .55)
 func _ready() -> void:
@@ -9,7 +9,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	size = get_viewport_rect().size; W = size.x; H = size.y; combo_t -= dt; if combo_t <= 0: combo = 0
 	ripple = maxf(0, ripple - dt * 2.5); coin_p = maxf(0, coin_p - dt * 4); lt += dt
-	for n in notes: n[1] -= dt
+	lott -= dt; for n in notes: n[1] -= dt
 	notes = notes.filter(func(n): return n[1] > 0); if not st.is_empty(): st.t += dt; if st.t > 1.5: st = {}
 	if DisplayServer.is_touchscreen_available():
 		var a := DisplayServer.get_display_safe_area(); var w := DisplayServer.window_get_size(); if w.x > 0: sl = a.position.x * W / w.x; sr = (w.x - a.end.x) * W / w.x
@@ -24,6 +24,7 @@ func note(s: String) -> void: notes.append([s, 3.2]); if notes.size() > 3: notes
 func coin(n: int) -> void: combo += n; combo_t = 1.6; coin_p = 1
 func hit() -> void: pass
 func stamp(a: String, b: String) -> void: st = {a = a, b = b, t = 0.0}
+func lot(i: int) -> void: lotn = i; lott = 5.0
 func freeze(o: String) -> void: over = o; t0 = g.T; stick_id = -9; stick = Vector2.ZERO; pressed = {}; look_id = -9; g.pl.lock = true
 func thaw() -> void: over = ""; g.pl.lock = false; g.store()
 func talk(w: String, l: Array) -> void:
@@ -138,6 +139,12 @@ func play() -> void:
 	# purse
 	var c := Vector2(x + 24, 42); draw_circle(c, 24 + coin_p * 5, INK); draw_circle(c, 20 + coin_p * 5, GOLD); rosette(c, 17, 9, .16, Color(.7, .3, .0), 1.3, t, 2); txo(D, str(g.save.coins), Vector2(x + 58, 54), 34, PAPER)
 	if combo > 2: txo(B, "+%d" % combo, Vector2(x + 60, 84), 22, MINT)
+	if g.save.lien != "":
+		var r := Rect2(x, 78, 214, 40); draw_rect(r, INK); draw_rect(r.grow(-2), PINK, false, 2); tx(B, {glide = "NO GLIDE", leap = "NO LONG JUMP", flick = "NO FLICK"}[g.save.lien] + "  %d" % int(61 - g.unseen), r.position + Vector2(107, 27), 20, PINK, 1)
+	if not g.run.is_empty(): txo(D, "%.1f" % g.run.t, Vector2(W * .5, 104), 38, GOLD if g.run.t < g.run.e.gold else (PAPER if g.run.t < g.run.e.par else PINK), 1); var s2: Vector2 = g.cam.unproject_position(g.ringn.position); if g.cam.is_position_behind(g.ringn.position): s2 = Vector2(W - s2.x, H * .7)
+	if not g.run.is_empty() and g.ringn: var q2: Vector2 = g.cam.unproject_position(g.ringn.position); if g.cam.is_position_behind(g.ringn.position) or not Rect2(60, 90, W - 120, H - 180).has_point(q2): var c2 := Vector2(W * .5, H * .5); var dv := (q2 - c2).normalized() * (-1 if g.cam.is_position_behind(g.ringn.position) else 1); var e2 := (c2 + dv * W).clamp(Vector2(sl + 60, 130), Vector2(W - sr - 60, H - 200)); draw_circle(e2, 17, INK); draw_circle(e2, 13, GOLD)
+	if lott > 0:
+		var a := clampf(lott * 2, 0, 1); var w := minf(W - 560, 620.0); var r := Rect2((W - w) * .5, H - 116 + (1 - a) * 130, w, 96); plate(r); tx(D, "LOT %d: %s" % [lotn + 1, Lots.L[lotn][0]], r.position + Vector2(w * .5, 44), 20, PINK, 1, w - 50); tx(B, Lots.L[lotn][1], r.position + Vector2(w * .5, 73), 19, INK, 1, w - 40)
 	for i in 7: wax(Vector2(W * .5 + (i - 3) * 42, 32), Words.ORDER[i], g.save.taken.has(Words.ORDER[i]))
 	button(Rect2(rx - 128, 18, 128, 48), "DOCKET", func(): page = 0; freeze("docket"), INK, GOLD, 18)
 	# stick
@@ -201,7 +208,7 @@ func restart() -> void:
 func docket() -> void:
 	shade(.7); hot.append([Rect2(0, 0, W, H), func(): pass]); var x0 := maxf(sl, 24.0); var r := Rect2(x0, 18, W - maxf(sr, 24.0) - x0, H - 36); plate(r); tx(D, "DOCKET", r.position + Vector2(34, 64), 30, INK, 0, 235); var y0 := r.position.y
 	button(Rect2(r.end.x - 158, y0 + 26, 128, 50), "CLOSE", thaw, PINK, PAPER, 20)
-	for i in 3: button(Rect2(r.position.x + 290 + i * 160, y0 + 26, 150, 50), ["ITEMS", "MOVES", "SETTINGS"][i], func(): page = i; wipe_ask = false, INK if page == i else TEAL, GOLD if page == i else PAPER, 17)
+	for i in 4: button(Rect2(r.position.x + 286 + i * (r.size.x - 470) / 4, y0 + 26, (r.size.x - 470) / 4 - 10, 50), ["ITEMS", "LOTS", "MOVES", "SETTINGS"][i], func(): page = i; wipe_ask = false, INK if page == i else TEAL, GOLD if page == i else PAPER, 17)
 	if page == 0:
 		var wx := r.size.x * .43
 		for i in 7:
@@ -214,6 +221,15 @@ func docket() -> void:
 		if not gt: button(Rect2(px, r.end.y - 98, 220, 58), "UNPIN" if g.save.pin == did else "PIN THIS", func(): g.save.pin = "" if g.save.pin == did else did; g.sfx("stamp", 1.4), PINK, PAPER, 22)
 		elif g.save.end != "": button(Rect2(px, r.end.y - 98, 260, 58), "TAKE AGAIN" if g.save.off.has(did) else "GIVE IT BACK", func(): g.toggle(did); g.apply(did, false); g.sfx("stamp", 1.4), TEAL, PAPER, 20)
 	elif page == 1:
+		var cw := (r.size.x * .56) / 8
+		for i in 40:
+			var q := Rect2(r.position.x + 30 + (i % 8) * cw, y0 + 98 + (i / 8) * 60, cw - 6, 54); var have: bool = g.save.lots.has(str(i)); draw_rect(q, GOLD if i == lotsel else (TEAL if have else Color(INK, .16))); draw_rect(q, INK, false, 2); tx(D, str(i + 1) if have else "?", q.get_center() + Vector2(0, 8), 20, PAPER if have and i != lotsel else INK, 1); hot.append([q, func(): lotsel = i; g.sfx("blip")])
+		var px := r.position.x + r.size.x * .56 + 56; var pw := r.end.x - px - 40; var hv: bool = g.save.lots.has(str(lotsel)); tx(D, Lots.L[lotsel][0] if hv else "UNCLAIMED", Vector2(px, y0 + 128), 26, PINK, 0, pw); para(Lots.L[lotsel][1] if hv else "Still out there somewhere. Look where there's no reason to look.", Vector2(px, y0 + 146), pw, 22, INK)
+		tx(B, "%d of 40 found. 3 coins each." % g.save.lots.size(), Vector2(px, y0 + 268), 20, TEAL.darkened(.35)); tx(D, "CUFFS", Vector2(px, y0 + 312), 20, INK)
+		for i in 5: var ok: bool = g.save.lots.size() >= i * 10; var q := Rect2(px + i * (pw / 5), y0 + 326, pw / 5 - 8, 56); draw_rect(q, INK); draw_rect(q.grow(-3), Glove.CUFF[i][0] if ok else Color(.6, .55, .6)); tx(D, "ON" if g.save.cuff == i else ("" if ok else str(i * 10)), q.get_center() + Vector2(0, 7), 17, PAPER, 1); hot.append([q, func(): if ok: g.save.cuff = i; g.pl.dress(); g.sfx("yes")])
+		var rn := 0
+		for e in g.races: var md: int = g.save.races.get(e.id + "_m", -1); tx(B, e.n + ("  %.1f %s" % [g.save.races[e.id], ["", "PAR", "GOLD"][md]] if g.save.races.has(e.id) else "  not run"), Vector2(r.position.x + 32 + (rn % 2) * r.size.x * .29, y0 + 426 + (rn / 2) * 28), 18, INK, 0, r.size.x * .28); rn += 1
+	elif page == 2:
 		var m := [["JUMP, JUMP, JUMP", "Three in a row at a run. The third is huge."], ["FIST, THEN JUMP", "Running: a long jump. Standing: a high one."], ["JUMP IN THE AIR", "Open your palm and hold it to glide."], ["FIST IN THE AIR", "Slam. Jump as you land to go higher still."], ["JUMP AT A WALL", "Kick off it. Then kick off the next one."], ["HOLD FIST", "Creep. Guards see half as far."], ["SNAP / FLICK", "Lure a guard. Then send him into the air."], ["ROPES AND WIRES", "Run into rope to climb. Jump at a wire to ride it."]]
 		for i in 8: var q := Vector2(r.position.x + 40 + (i % 2) * (r.size.x * .5 - 20), y0 + 130 + (i / 2) * 100); tx(D, m[i][0], q, 20, PINK); para(m[i][1], q + Vector2(0, 8), r.size.x * .5 - 80, 21, INK)
 	else:

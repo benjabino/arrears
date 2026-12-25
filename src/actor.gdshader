@@ -17,7 +17,8 @@ void fragment(){
 		b=mix(b,col2.rgb*(.55+.45*step(.5,fract(a*3.2))),step(r,.62)); b=mix(b,vec3(.01,.0,.03),step(r,.3)); b=mix(b,vec3(1.),step(length(p.xy-vec2(.2,.24)),.1)*step(0.,p.z)); }
 	if(kind==4){ float r=length(op.xy); float a=atan(op.y,op.x); b=mix(b,col2.rgb,1.-smoothstep(.03,.1,abs(fract(r*5.+.35*sin(a*9.))-.5))); }
 	if(kind==5){ b*=.75+.35*sin(op.x*.9+3.*sin(op.y*.7+op.z*.4))*sin(op.z*.8+2.*sin(op.y*.5)); }
-	float dark=clamp(1.-l*1.25,0.,.8); float ln=plate(vec2(op.x+op.z,op.y)*2.,dark,dist*.7);
+	if(kind==6) l=l*.6+.4;
+	float dark=clamp(1.-l*1.25,0.,.8); float ln=plate(vec2(op.x+op.z,op.y)*2.,dark,dist*.7)*(kind==6?0.:1.);
 	vec3 c=mix(mix(b*.45+ink()*.6,b,smoothstep(.2,.62,l)),ink(),ln*.75);
 	c+=pow(max(1.-abs(dot(NORMAL,VIEW)),0.),3.)*mix(vec3(.35,.03,.4),vec3(.3,.2,.05),day);
 	c=mix(c,vec3(1.,.95,.8),flash);

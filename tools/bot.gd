@@ -37,6 +37,7 @@ func run() -> void:
 	if OS.has_environment("PROF"): await story(); quit(); return
 	if OS.has_environment("PRE") or film: quit(); return
 	await guards()
+	if want.is_empty() or want.has("extras"): bad += await extras()
 	if want.is_empty():
 		g.ghost = true; pre = ["red"]; print("with red already gone:")
 		for n in ["sea_swim", "face_scaffold", "red_climb"]: if n != "red_climb": var ok2: bool = await go(n, rs[n]); if not ok2: bad += 1
@@ -45,12 +46,16 @@ func run() -> void:
 	print("BOT DONE, failures: ", bad); quit()
 func reset(ids: Array) -> void:
 	for id in Words.ORDER: g.save.taken.erase(id)
+	shots = 0
 	for id in ids: g.save.taken[id] = 1
 	for id in Words.ORDER: g.apply(id, true)
 	for it in g.items: it.n.queue_free()
 	g.items = []
 	for e in g.ents: if e.t == "item": g.make_item(e)
 	await physics_frame
+var shot := OS.get_environment("SHOTDIR"); var shots := 0
+func photo(n: String) -> void: # draws only the frames that are kept
+	RenderingServer.render_loop_enabled = true; await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/play_%s_%02d.jpg" % [shot, n, shots], .9); shots += 1; RenderingServer.render_loop_enabled = false
 var film := OS.has_environment("FILM")
 var pre := Array(OS.get_environment("PRE").split(",", false))
 func go(n: String, r: Array) -> bool:
@@ -81,6 +86,7 @@ func go(n: String, r: Array) -> bool:
 				if f == "j!" and h < 1.6 and not pl.is_on_floor(): pl.press_fist()
 			elif f == "" and still > 25 and pl.is_on_floor(): pl.press_jump(); still = 0
 			if film: g.cam_yaw = lerp_angle(g.cam_yaw, atan2(-pl.facing.x, -pl.facing.z), .035)
+			if shot != "" and t0 % 45 == 0: await photo(n)
 			await physics_frame; k += 1; t0 += 1; still = still + 1 if pl.global_position.distance_to(last) < .03 else 0; last = pl.global_position
 			if OS.has_environment("TR") and k % 6 == 0 and w[3] == "": print("  t ", k, pl.global_position, pl.velocity, g.bot_dir, pl.is_on_floor(), pl.lock, pl.gliding, " ", pl.st)
 			if k > (60 * 60 if f == "L" else 60 * 9): print("  FAIL ", n, " at ", pl.global_position.snapped(Vector3.ONE * .1), " heading ", w, " state ", pl.st); g.bot_dir = Vector3.ZERO; return false
@@ -102,6 +108,38 @@ func guards() -> void:
 	for i in 120: await physics_frame
 	print("  then: ", w.st, " at ", w.p)
 
+func extras() -> int:
+	var bad := 0; await reset([]); g.ghost = true; var sp: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	for l in g.lots: # floating in the open, with something to stand on under it
+		var q := PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = .45; q.shape = s; q.transform.origin = l.p; q.collision_mask = 1
+		var under: float = l.p.y - g.ground(l.p - Vector3.UP * 1.0)
+		var up := sp.intersect_ray(PhysicsRayQueryParameters3D.create(l.p, l.p + Vector3.UP * 1.0, 1))
+		if not sp.intersect_shape(q).is_empty() or under > 3.2 or under < .5 or not up.is_empty(): bad += 1; print("  LOT ", l.i, " BLOCKED at ", l.p, " floor ", snappedf(under, .1), " in ", sp.intersect_shape(q).size())
+	var paths := {stay = [[-101, 0, 72, ""], [-101, 7, 99.6, ""], [-86, 7, 100, ""], [-71, 7, 72.4, ""], [-71, 14, 99.4, ""], [-86, 14, 100, ""], [-101, 14, 72, ""], [-101, 21, 99.6, ""], [-86, 21, 100, ""], [-71, 21, 72.4, ""], [-71, 28, 99.4, ""], [-86, 28, 98, ""], [-80, 28, 82, ""]], wire = [[-74, 28, 88, ""], [-70, 30, 87.2, "j"], [-40, 26, 88, "w"], [-4, 18, 90, "w"], [-2, 18, 90, ""]]}
+	var all := R(); paths.census = all.names_ramp[2].slice(0, -1); paths.tongue = all.face_tongue[2].slice(0, 22)
+	for e in g.races:
+		pl.warp(e.p + Vector3(0, .3, 0)); for i in 12: await physics_frame
+		g.start_race(e); var fine := true
+		for w in paths[e.id]:
+			var k := 0; var p := at(w); var f: String = w[3]
+			while not g.run.is_empty():
+				var d: Vector3 = p - pl.global_position; var h := Vector2(d.x, d.z).length(); g.bot_dir = Vector3(d.x, 0, d.z).normalized()
+				if f == "w":
+					if d.x < 0 or (pl.st != "wire" and k > 5): break
+				elif f == "j" and pl.st == "wire": break
+				elif h < 1.2 and pl.is_on_floor(): break
+				if f == "j" and k == 0: pl.press_jump()
+				await physics_frame; k += 1
+				if k > 900: fine = false; break
+			if not fine: break
+		for i in 40: await physics_frame
+		g.bot_dir = Vector3.ZERO; var m: int = g.save.races.get(e.id + "_m", -1)
+		print("  race ", e.id, " ", snappedf(g.save.races.get(e.id, -1.0), .1), "s  par ", e.par, " gold ", e.gold, " medal ", m); if m < 1: bad += 1
+		if not g.run.is_empty(): print("    stuck before ring ", g.run.i, " at ", pl.global_position); g.run = {}
+	for k in 3:
+		g.save.stamps = k; g.save.lien = ""; g.save.coins = 12; pl.lock = false; g.caught(g.wardens[0]); for i in 110: await physics_frame
+		var was: String = g.save.lien; var t: Dictionary = g.target(); g.context(); print("  seized ", was, ", tray offers ", t.get("l", "nothing"), ", then lien '", g.save.lien, "' coins ", g.save.coins)
+	return bad
 func story() -> void:
 	if OS.has_environment("PROF"):
 		await reset([]); g.ghost = true; pl.warp(Vector3(0, 1, 24)); var W = g.wardens; var M = g.movers; var Q = g.posters; var C = g.coins

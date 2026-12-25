@@ -73,7 +73,7 @@ func telephone(x: float, y: float, z: float, s: float, col: Color) -> void:
 	box(x, y + 1.6 * s, z, .5 * s, .5 * s, .6 * s, col)
 
 func build() -> void:
-	ground(); plaza(); blocks(); tram(); ministry(); registry(); head(); bank(); tenements(); harbour(); carpark(); farm(); street(); edges(); beyond(); people()
+	ground(); plaza(); blocks(); tram(); ministry(); registry(); head(); bank(); tenements(); harbour(); carpark(); farm(); street(); edges(); clamber(); beyond(); people(); lots(); races()
 
 func ground() -> void:
 	var fn := func(x: float, mz: float) -> Array:
@@ -103,14 +103,14 @@ func ground() -> void:
 		var p := -108.0 + i * 24.0; var a := [Vector2(p, -119.4), Vector2(119.4, p), Vector2(p, 119.4), Vector2(-119.4, p)][s] as Vector2
 		box(a.x, 0, a.y, 1.0 if s % 2 else 19.0, 1.3, 19.0 if s % 2 else 1.0, WINE, 3, GOLD, 0)
 	# sewer: harbour -> manhole -> ministry
-	var sc := TEAL.lerp(NAVY, .4)
+	var sc := MINT.lerp(TEAL, .35)
 	slab(33, 27, 41, 68, -5.2, 1, [], sc, 3); slab(41, 27, 99, 35, -5.2, 1, [], sc, 3); slab(91, 4, 99, 27, -5.2, 1, [], sc, 3)
 	var H := 3.7; var Y := -5.2
 	wall(33.5, 27, 33.5, 68, Y, H, 1, [], sc, 3); wall(40.5, 68, 40.5, 34.5, Y, H, 1, [], sc, 3); wall(40.5, 34.5, 98.5, 34.5, Y, H, 1, [], sc, 3)
 	wall(33, 27.5, 91.5, 27.5, Y, H, 1, [], sc, 3); wall(98.5, 35, 98.5, 4, Y, H, 1, [], sc, 3); wall(91.5, 27.5, 91.5, 4, Y, H, 1, [], sc, 3); wall(91, 4.5, 99, 4.5, Y, H, 1, [], sc, 3)
 	rope(Vector3(38, -5.2, 28.7), 6.4); rope(Vector3(96, -5.2, 6.6), 6.4)
 	for p in [Vector3(37, -3, 58), Vector3(37, -3, 42), Vector3(52, -3, 31), Vector3(72, -3, 31), Vector3(95, -3, 20)]:
-		glow(p, 11, LIME); solid = false; ball(p + Vector3.UP * 1.0, Vector3.ONE * .4, LIME, 14, 8); solid = true
+		glow(p, 19, LIME); glow(p + Vector3(0, -1, 0), 15, MINT); solid = false; ball(p + Vector3.UP * 1.0, Vector3.ONE * .4, LIME, 14, 12); solid = true
 	coins(Vector3(37, -4.2, 62), Vector3(37, -4.2, 38), 5); coins(Vector3(48, -4.2, 31), Vector3(86, -4.2, 31), 6)
 	sgn(Vector3(38, .06, 34.5), 0, "ACCOUNTS\nDRAINABLE", .8, CREAM, 1)
 
@@ -139,7 +139,10 @@ func blocks() -> void:
 		[-18, -38, 16, 14, 12, GOLD, 10, WINE], [-38, -17, 14, 14, 16, LILAC, 1, WINE], [-40, -38, 16, 14, 9, MINT, 9, NAVY], [-26, -53, 12, 6, 22, ORANGE, 8, PLUM], [-52, -15, 8, 12, 24, SKY, 1, WINE],
 		[18, 38, 14, 14, 9, SKY, 9, WINE], [36, 17, 14, 14, 13, ORANGE, 1, TEAL], [51, 18, 8, 16, 19, WINE, 1, GOLD], [27, 53, 14, 6, 14, CREAM, 8, TEAL],
 		[-18, 38, 16, 14, 11, PINK, 1, NAVY], [-38, 17, 14, 14, 15, TEAL, 8, SALMON], [-38, 39, 14, 12, 20, GOLD, 1, UV], [-52, 28, 8, 14, 10, MINT, 10, PLUM], [-20, 54, 14, 6, 16, LILAC, 9, ORANGE]]
-	for b in B: bldg(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
+	for i in B.size():
+		var b: Array = B[i]
+		if i in [0, 1, 5, 6, 10, 11, 14, 15]: shop(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], 1 if b[1] < 0 else -1, i)
+		else: bldg(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
 	teacup(18, 14, -36, 1.7, PINK); chair(40, 20, -40, 1.9, ORANGE, .4); telephone(36, 10, -16, 1.6, LIME); bigkey(27, 17, -52, 1.2, GOLD); dice(52, 26, -31, 3.2)
 	bath(-18, 12, -38, 2.2, SKY); lampshade(-38, 16, -17, 1.6, PINK); tooth(-43, 9, -39, 1.7); tooth(-37, 9, -36, 1.2); chair(-26, 22, -53, 1.3, MINT, -.3); teacup(-52, 24, -15, 1.0, GOLD)
 	telephone(18, 9, 38, 1.5, PINK); teacup(36, 13, 17, 1.6, MINT); bigkey(51, 19, 20, 1.3, SKY); dice(24, 14, 53, 2.6); dice(29, 14, 53, 1.8, 1.1)
@@ -163,6 +166,100 @@ func blocks() -> void:
 	for s in sg: sgn(Vector3(s[0], s[1], s[2]), s[3], s[4], 1.1, s[5])
 	for p in [[14, -8], [-14, 9], [30, -24], [-30, -8.5], [-27, 30], [30, 8.4], [8.6, 46], [-9, -46], [46, -9], [-46, 9.4], [9, 60], [-58, -30], [58, 30], [-58, 50], [58, -50], [30, -60]]: E("pig", Vector3(p[0], 0, p[1]))
 
+func shop(x: float, z: float, w: float, d: float, h: float, col: Color, pat: int, trim: Color, f: int, id: int) -> void: # an ordinary building you can walk into; f = which way the door faces
+	var y1 := minf(h - 1.0, 8.0); var zf := z + f * (d * .5 - .3); var zb := z - f * (d * .5 - .3); var inn: Color = [ORANGE, CREAM, LIME, PINK, LILAC, SALMON, SKY, MINT][id % 8]; var o := {bcol = inn, bpat = 5}
+	var door := [[w * .5 - 1.8, 0, w * .5 + 1.8, 4.6]]; var win := [[w * .5 - 1.3, 4.2, w * .5 + 1.3, 6.8]]
+	if f > 0: wall(x - w * .5, zf, x + w * .5, zf, 0, y1, .6, door, col, pat, o); wall(x + w * .5, zb, x - w * .5, zb, 0, y1, .6, win, col, pat, o)
+	else: wall(x + w * .5, zf, x - w * .5, zf, 0, y1, .6, door, col, pat, o); wall(x - w * .5, zb, x + w * .5, zb, 0, y1, .6, win, col, pat, o)
+	wall(x + w * .5 - .3, z + d * .5, x + w * .5 - .3, z - d * .5, 0, y1, .6, [], col, pat, o); wall(x - w * .5 + .3, z - d * .5, x - w * .5 + .3, z + d * .5, 0, y1, .6, [], col, pat, o)
+	box(x, y1, z, w, h - .7 - y1, d, col, pat, inn); box(x, h - .7, z, w + 1.0, .7, d + 1.0, trim, 0, trim.lerp(CREAM, .3), 4)
+	slab(x - w * .5 + .6, z - d * .5 + .6, x + w * .5 - .6, z + d * .5 - .6, .12, .12, [], trim, 2); box(x, 4.7, zf + f * .5, 5, .4, 1.2, trim); box(x, 3.7, zb - f * .8, 3.4, .4, 1.6, trim)
+	var hw := w * .5 - .6; var hd := d * .5 - .6; var Z := func(k: float) -> float: return z - f * hd * k # -1 at the door, 1 at the back
+	for s in [-1, 1]: glow(Vector3(x + s * hw * .5, 6.4, z), 19, GOLD if s < 0 else CREAM); solid = false; cyl(x + s * hw * .5, 6.9, z, .8, .8, .15, 12, GOLD if s < 0 else inn, 14, null, -1, true); solid = true
+	match id:
+		0: # pawn
+			box(x, .1, Z.call(.2), w * .55, 1.4, 1.2, WINE, 15)
+			for k in 3: box(x - hw + .7, .1 + k * 1.7, Z.call(.35), 1.3, .3, hd * 1.1, NAVY); box(x - hw + .8, .4 + k * 1.7, Z.call(.1 + k * .2), .9, 1.0, .9, [PINK, GOLD, MINT][k], 2, null, -1, k * .5)
+			chair(x + hw - 1.8, .1, Z.call(.75), .9, PINK, .3); bigkey(x + hw - 3.6, .1, Z.call(.8), .7, GOLD); box(x, .1, Z.call(.85), 3, 2.4, 1.6, TEAL, 11)
+		1: # used doors, standing about
+			for k in 9: box(x + sin(k * 2.3) * hw * .8, .1, Z.call(-.35 + k * .15), 2.2, 3.6, .3, [RED.lerp(ORANGE, .6), TEAL, GOLD, UV, PINK][k % 5], 9, null, -1, k * .9)
+			box(x + 3, .1, Z.call(.88), 3, 2.2, 1.4, WINE, 11)
+		5: # dentist
+			chair(x, .1, Z.call(.3), 1.3, TEAL, 0.0 if f > 0 else PI); lampshade(x + 3, .1, Z.call(.4), .8, CREAM)
+			for k in 6: tooth(x - hw + 1.2 + k * (hw * 2 - 2.4) / 5, .1 if k in [2, 3] else .1, Z.call(.85), .5 + (k % 3) * .16)
+		6: # mothers, refinanced
+			for k in 4: box(x + (-1.5 + k) * hw * .55, 2.4, Z.call(.96), 2.2, 2.8, .25, GOLD, 8); 
+			for k in 3: chair(x + (-1 + k) * hw * .6, .1, Z.call(.35 + (k % 2) * .25), .8, [PINK, LILAC, MINT][k], .4 - k * .4)
+			box(x, .1, Z.call(.82), 3.4, 2.3, 1.6, PINK, 5)
+		10: # telephones that know
+			for k in 5: telephone(x + (-1 if k % 2 else 1) * hw * .55, .1, Z.call(-.4 + k * .3), .75 + k * .12, [PINK, GOLD, LIME, SKY, ORANGE][k])
+			box(x, .1, Z.call(.86), 3, 2.2, 1.6, UV, 11)
+		11: # tea on credit
+			for k in 4: cyl(x + (-1 if k % 2 else 1) * hw * .5, .1, Z.call(-.2 + k * .25), .3, .3, 1.5, 8, NAVY); cyl(x + (-1 if k % 2 else 1) * hw * .5, 1.6, Z.call(-.2 + k * .25), 1.5, 1.5, .2, 16, CREAM, 2, null, -1, true); teacup(x + (-1 if k % 2 else 1) * hw * .5, 1.8, Z.call(-.2 + k * .25), .32, [PINK, MINT, GOLD, SKY][k])
+			box(x, .1, Z.call(.86), 3, 2.2, 1.6, WINE, 15)
+		14: # chairs, by the hour
+			for k in 6: chair(x + (-1 + (k % 3)) * hw * .6, .1, Z.call(-.1 + (k / 3) * .55), .62 + (k % 2) * .25, [TEAL, PINK, GOLD, LIME, UV, ORANGE][k], k * .8)
+			box(x, .1, Z.call(.9), 3, 2.3, 1.2, GOLD, 11)
+		15: # baths, witnessed
+			bath(x - hw * .45, .1, Z.call(.2), 1.2, PINK); bath(x + hw * .45, .1, Z.call(.4), 1.2, SKY)
+			for k in 5: box(x + (-2 + k) * 1.6, 1.6, Z.call(.97), 1.2, 1.2, .2, CREAM, 8)
+			box(x, .1, Z.call(.86), 3, 2.2, 1.4, TEAL, 7)
+
+# ---- ground worth crossing: every district leaves its own things lying about ----
+func book(x: float, z: float, s: float, c: Color, yaw: float, y := 0.0) -> void:
+	box(x, y, z, 4 * s, .18 * s, 2.8 * s, c, 0, null, -1, yaw); box(x, y + .18 * s, z, 3.8 * s, .7 * s, 2.6 * s, CREAM, 11, null, 11, yaw); box(x, y + .88 * s, z, 4 * s, .18 * s, 2.8 * s, c, 5, null, -1, yaw)
+func pencil(a: Vector3, b: Vector3, r: float, c: Color) -> void: # a pencil you can run up
+	ramp(a, b, r * 2, r * 1.6, c, 11); var d := (b - a).normalized(); tube([b, b + d * r * 2.4], r * .7, CREAM, 0, 6); tube([b + d * r * 2.4, b + d * r * 3.4], r * .3, NAVY, 0, 6)
+func coinpile(x: float, z: float, n: int, r := 2.2) -> void:
+	for i in n: cyl(x + sin(i * 2.2) * .35, i * .55, z + cos(i * 1.7) * .35, r, r, .55, 18, GOLD if i % 2 else ORANGE.lerp(GOLD, .5), 11, GOLD, 2)
+func spool(x: float, z: float, s: float, c: Color, y := 0.0) -> void:
+	cyl(x, y, z, 1.8 * s, 1.8 * s, .4 * s, 16, CREAM); cyl(x, y + .4 * s, z, 1.2 * s, 1.2 * s, 2.0 * s, 16, c, 11); cyl(x, y + 2.4 * s, z, 1.8 * s, 1.8 * s, .4 * s, 16, CREAM, 0, CREAM, 2, true)
+func cone(x: float, z: float, s: float) -> void: box(x, 0, z, 2 * s, .25 * s, 2 * s, ORANGE); cyl(x, .25 * s, z, .8 * s, .16 * s, 2.6 * s, 12, ORANGE, 11)
+func shoe(x: float, z: float, s: float, yaw: float, c: Color) -> void:
+	var b := Basis(Vector3.UP, yaw); var P := Vector3(x, 0, z)
+	obox(Transform3D(b, P + Vector3.UP * .3 * s), Vector3(3, .6, 8.4) * s, WINE); obox(Transform3D(b, P + b * Vector3(0, 1.2, 1.6) * s), Vector3(2.8, 1.2, 4.6) * s, c, 5); ball(P + b * Vector3(0, 1.2, 3.8) * s, Vector3(1.5, 1.1, 1.4) * s, c, 5, 14); obox(Transform3D(b, P + b * Vector3(0, 2.0, -2.2) * s), Vector3(2.8, 3.0, 3.4) * s, c, 5)
+	for k in 3: obox(Transform3D(b, P + b * Vector3(0, 1.95, .4 + k * 1.0) * s), Vector3(1.8, .25, .3) * s, CREAM)
+func clamber() -> void:
+	# ministry side: dominoes about to go, and the keys to nothing
+	for k in 7: box(65.5 + sin(k * .5) * 1.2, 0, 22 + k * 3.1, 2.6, 1.6 + k * .95, .7, CREAM, 2, CREAM, 0, sin(k * .5) * .4)
+	coins(Vector3(65.5, 4, 22), Vector3(66.2, 9.4, 40.6), 5); bigkey(108, 0, -14, 1.5, GOLD); book(106, -4, 1.4, UV, .4); box(108, 0, 12, 5, 2.8, 5, PINK, 9, null, 0, .5); box(110, 0, 17, 4, 5.4, 4, MINT, 9, null, 0, -.2)
+	# census side: books left open, pencils leaning
+	for k in 5: book(-109 + sin(k * 1.9) * 1.2, -52 + k * 1.2, 1.25, [PINK, TEAL, GOLD, UV, ORANGE][k], .2 * k, k * 1.33)
+	pencil(Vector3(-62, .1, -34), Vector3(-66, 5.4, -24.5), 1.0, GOLD); book(-67, -21, 1.5, WINE, .2, 4.0); box(-67, 0, -21, 4, 4, 3, NAVY, 15); pencil(Vector3(-106, .1, 18), Vector3(-104.6, 6.6, 8), .9, PINK); book(-64, 34, 1.7, MINT, .8)
+	# bank side: money, in heaps
+	for v in [[24, -70, 3], [28.5, -72, 6], [33, -69.5, 9], [-25, -70, 4], [-29.5, -73, 7], [-20, -112, 5], [18, -112, 8], [44, -92, 6]]: coinpile(v[0], v[1], v[2])
+	coins(Vector3(24, 3, -70), Vector3(33, 6.6, -69.5), 4)
+	# tenements: sewing box
+	for v in [[70, -96, 1.0, PINK], [66, -100, 1.5, SKY], [71, -108, 2.0, LIME], [78, -114, 1.4, ORANGE], [112, -86, 1.6, PINK]]: spool(v[0], v[1], v[2], v[3])
+	spool(66, -100, .9, GOLD, 4.2); coins(Vector3(66, 8.2, -100), Vector3(71, 7.4, -108), 3)
+	for k in 5: cyl(98 + k * 3.4, 0, -114 + sin(k) * 2, 1.5, 1.5, .5 + k * .8, 16, [GOLD, PINK, MINT, SKY, CREAM][k], 5, null, 2)
+	# the Mayor's things
+	shoe(-104, -58, 1.15, 2.4, NAVY); shoe(-50, -106, 1.15, .7, NAVY); cyl(-108, 0, -100, 3.4, 3.2, 1, 20, GOLD, 5, GOLD, 2); cyl(-108, 1, -100, 2.4, 2.2, 1.2, 20, WINE, 5, CREAM, 2); coins(Vector3(-104, 6.0, -58), Vector3(-104, 6.0, -58), 1); coins(Vector3(-50, 6.0, -106), Vector3(-50, 6.0, -106), 1)
+	# long stay: cones and tyres
+	for v in [[-60, 74, 1.0], [-60, 80, 1.3], [-61, 88, 1.0], [-107, 104, 1.6], [-100, 110, 1.2], [-90, 112, 1.0], [-108, 92, 1.3]]: cone(v[0], v[1], v[2])
+	for k in 4: lathe(Vector3(-76, k * 1.15, 110), [Vector2(1.2, .1), Vector2(2.2, 0), Vector2(2.4, .55), Vector2(2.2, 1.1), Vector2(1.2, 1.0), Vector2(1.2, .1)], 16, NAVY.lerp(LILAC, .15 * (k % 2)), 11)
+	# quay: buoys and a dropped anchor
+	for v in [[-32, 63.5, PINK], [32, 63.5, ORANGE], [50, 88, MINT], [-52, 100, GOLD]]: cyl(v[0], 0, v[1], 1.6, 1.5, .9, 14, NAVY); lathe(Vector3(v[0], .9, v[1]), [Vector2(1.5, 0), Vector2(1.4, 1), Vector2(.5, 2.6), Vector2(.4, 3.4), Vector2(0, 3.5)], 14, v[2], 11)
+	tube([Vector3(53, .6, 60), Vector3(53, 6, 60)], .5, TEAL); tube([Vector3(49.6, 2.6, 60), Vector3(50.6, .8, 60), Vector3(53, .4, 60), Vector3(55.4, .8, 60), Vector3(56.4, 2.6, 60)], .5, TEAL); box(53, 5, 60, 4, .6, .6, TEAL)
+	# farm: sacks that have started to sprout
+	for v in [[70, 84, 1.2], [72.5, 87.5, .9], [104, 70, 1.3], [66, 76, 1.0], [112, 110, 1.5]]: ball(Vector3(v[0], 1.1 * v[2], v[1]), Vector3(1.5, 1.3, 1.3) * v[2], CREAM, 11, 12); cyl(v[0], 2.2 * v[2], v[1], .4, .7, .5, 10, CREAM); tube([Vector3(v[0], 2.6 * v[2], v[1]), Vector3(v[0] + .6, 3.8 * v[2], v[1])], .12, TEAL, 0, 5); cyl(v[0] + .6, 3.8 * v[2], v[1], .7, .7, .15, 14, GOLD, 2, null, -1, true)
+
+func lots() -> void: # forty things nobody claimed, each somewhere you had to want to go
+	var P := [Vector3(14.4, 1.3, -42.8), Vector3(42.4, 1.3, -20.4), Vector3(-24.6, 1.3, -38), Vector3(-43.4, 1.3, -22), Vector3(12.8, 1.3, 33.2), Vector3(41, 1.3, 22), Vector3(-24, 1.3, 43), Vector3(-43, 1.3, 22), # inside the shops
+		Vector3(96, -4, 32.6), Vector3(34.6, -4, 29), Vector3(40, 26, -40), Vector3(57.5, 1.3, -57.5), Vector3(-57.5, 1.3, -57.5), Vector3(6.6, 1.3, 96), Vector3(-44, -22.7, 70), Vector3(43, -22.7, 109),
+		Vector3(43, -10.7, 101), Vector3(-20, -10.0, 104), Vector3(99.4, 1.4, -15), Vector3(72.6, 9.4, -15.6), Vector3(72.6, 17.4, 15.6), Vector3(99.6, 17.4, 15.6), Vector3(100, 26, -16), Vector3(-99, 1.4, 0),
+		Vector3(-86, 42.0, 14), Vector3(-104.8, 28.5, 2), Vector3(-96, 22.4, -90), Vector3(-108, 3.6, -100), Vector3(18, 1.4, -106), Vector3(-19, 13.5, -103), Vector3(8, 49.6, -98), Vector3(-5.6, 61.6, -95.6),
+		Vector3(92, 50.6, -80), Vector3(117, 1.3, -117), Vector3(-101, 1.3, 100), Vector3(-88, 34.8, 77), Vector3(88, 29, 88), Vector3(110, 16.5, 82), Vector3(118, 1.3, 118), Vector3(-30, 8.6, -115.6)]
+	for i in P.size(): E("lot", P[i], {i = i})
+func races() -> void:
+	E("race", Vector3(-86, 0, 66.6), {id = "stay", n = "LONG STAY, SHORT TIME", par = 34.0, gold = 26.0, yaw = PI, pts = [Vector3(-101, 3.6, 86), Vector3(-86, 7.6, 100), Vector3(-71, 10.6, 86), Vector3(-86, 14.6, 100), Vector3(-101, 17.6, 86), Vector3(-86, 21.6, 100), Vector3(-71, 24.6, 86), Vector3(-86, 28.6, 98), Vector3(-80, 28.6, 82)]})
+	var c := []; for d in [28, 118, 208, 298, 388, 478, 568, 658, 748, 838, 928, 1018, 1090]: c.append(Vector3(-86 + cos(deg_to_rad(d)) * 13.5, minf(33, (d - 20) / 1080.0 * 33) + .6, sin(deg_to_rad(d)) * 13.5))
+	E("race", Vector3(-64, 0, -7), {id = "census", n = "CENSUS RUSH", par = 40.0, gold = 31.0, yaw = -PI / 2, pts = c})
+	E("race", Vector3(-78, 28, 84), {id = "wire", n = "WIRE TRANSFER", par = 13.0, gold = 8.5, yaw = PI / 2, pts = [Vector3(-60, 29.4, 86.4), Vector3(-36, 25.0, 87.5), Vector3(-4.6, 19.2, 89.6)]})
+	var t := []; for v in [[0, 80.0, 1.0], [0, 96.0, 12.5], [0, 111.0, 21.6]]: t.append(Vector3(-v[1] * .7071 + 0.0, v[2], -v[1] * .7071))
+	for k in [2, 7, 12, 17]: var a: float = PI / 4 + 1.2 + k * .22; t.append(Vector3(-86 + cos(a) * 12.9, 21.6 + k * .75, -86 + sin(a) * 12.9))
+	E("race", Vector3(-54, 0, -66), {id = "tongue", n = "TONGUE TWISTER", par = 24.0, gold = 16.5, yaw = PI / 4, pts = t})
+
 func tram() -> void:
 	var P := [Vector2(62, -38), Vector2(62, 38), Vector2(38, 62), Vector2(-38, 62), Vector2(-62, 38), Vector2(-62, -38), Vector2(-38, -62), Vector2(38, -62)]
 	for i in 8:
@@ -171,7 +268,7 @@ func tram() -> void:
 		var m := int((b - a).length() / 15)
 		for k in m + 1:
 			var c := a.lerp(b, float(k) / maxi(m, 1)); var road := absf(c.x) < 6 or absf(c.y) < 6
-			if k == m or road or (c.x > 60 and absf(c.y) < 6): continue
+			if k == m or road or absf(c.x) < 15 or absf(c.y) < 15: continue
 			lathe(Vector3(c.x, 0, c.y), [Vector2(1.3, 0), Vector2(.75, 1.4), Vector2(.55, 7), Vector2(.7, 9.4), Vector2(1.7, 10.8)], 10, SALMON if k % 2 else GOLD, 5)
 	for i in 4: E("tram", Vector3.ZERO, {phase = i / 4.0, path = P})
 	# stops you can climb to
@@ -285,9 +382,9 @@ func head() -> void: # the Mayor. Facing the plaza.
 		for k in 5: ball(at.call(s * (1.9 + k * .22), 15.6, 34 + k * 2.4), Vector3(2.6, 2.8, 2.6), GOLD, 5, 10)
 	E("crack", C + Vector3(0, 49.6, 0), {cyl = 6.9, size = Vector3(13.8, .5, 13.8)})
 	# tongue
-	var tb := Vector3(-F.x * 82, .1, -F.z * 82); var tt := C + F * 12.4 + Vector3.UP * 21
+	var tb := Vector3(-F.x * 82, .1, -F.z * 82); var tt := C + F * 15 + Vector3.UP * 21.5
 	on("red", func():
-		ramp(tb, tt, 6.4, .9, RED, 11); cyl(tb.x, 0, tb.z, 3.4, 3.2, .5, 18, RED, 11))
+		ramp(tb, tt, 6.4, .9, RED, 11); ramp(tt - F * .15, C + F * 11 + Vector3.UP * 21.05, 5.6, .5, RED, 11); cyl(tb.x, 0, tb.z, 3.4, 3.0, .22, 18, RED, 11))
 	E("poster", tb + R * 6 + Vector3.UP * 3, {yaw = -fa + PI / 2, post = true})
 	# inside his head
 	for k in 20: wedge(C, 10.5, 15.4 if k > 3 else 14.6, fa + 1.2 + k * .22, fa + 1.2 + (k + 1) * .22, 21 + k * .75, 21 + (k + 1) * .75, .5, GOLD if k % 2 else MINT, 11, true)

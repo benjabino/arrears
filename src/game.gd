@@ -1,12 +1,12 @@
 extends Node3D
 const PM := preload("res://src/actor.gdshader"); const OL := preload("res://src/outline.gdshader")
 var ents: Array; var city: Node3D; var pl: Glove; var cam: Camera3D; var hud; var mats := {}; var olm: ShaderMaterial
-var save := {taken = {}, off = {}, coins = 0, got = {}, up = {}, open = {}, crack = {}, tray = "plaza", end = "", visits = {}, time = 0.0, music = true, sound = true, sens = 1.0, pin = "", stamps = 0}
-var ropes := []; var wires := []; var drafts := []; var wardens := []; var npcs := []; var doors := []; var cracks := []; var pigs := []; var items := []; var posters := []; var trays := []; var signs := []; var movers := []; var eyes := []; var boats := []; var moon: Node3D; var spins := []
+var save := {taken = {}, off = {}, coins = 0, got = {}, up = {}, open = {}, crack = {}, tray = "plaza", end = "", visits = {}, time = 0.0, music = true, sound = true, sens = 1.0, pin = "", stamps = 0, lots = {}, races = {}, lien = "", cuff = 0}
+var ropes := []; var wires := []; var drafts := []; var wardens := []; var npcs := []; var doors := []; var cracks := []; var pigs := []; var items := []; var posters := []; var trays := []; var signs := []; var lots := []; var races := []; var run := {}; var ringn: MeshInstance3D; var unseen := 0.0; var movers := []; var eyes := []; var boats := []; var moon: Node3D; var spins := []
 var coins := []; var coin_mm: MultiMesh; var coin_day := []
 var cam_yaw := PI; var cam_pitch := -.28; var cam_d := 7.6; var cam_idle := 9.0; var cam_look := Vector3.ZERO; var stride := 0.0; var T := 0.0
 var bot_dir := Vector3.ZERO; var sea: MeshInstance3D; var sea_y := -5.6; var sounds := {}; var pool := []; var pool_i := 0; var music: AudioStreamPlayer; var zip: AudioStreamPlayer
-var mode := "title"; var cine := {}; var ending := []; var shake := 0.0; var gone_vis := {}; var day_now := 0.0; var dome: MeshInstance3D; var res := 1.0; var slow := 0.0; var quick := 0.0; var testing := false; var ghost := false; var film := false; var redbod := []
+var mode := "title"; var cine := {}; var ending := []; var shake := 0.0; var gone_vis := {}; var day_now := 0.0; var dome: MeshInstance3D; var over := 0.0; var eye: PhysicsShapeQueryParameters3D; var res := 1.0; var slow := 0.0; var quick := 0.0; var testing := false; var ghost := false; var film := false; var redbod := []
 const PATH := "user://arrears.json"
 
 # ---------- small parts ----------
@@ -97,7 +97,7 @@ func spawn(i: int, e: Dictionary) -> void:
 		"sign":
 			var l := Label3D.new(); l.text = e.text; l.font = load("res://font/courier-prime-latin-700-normal.woff2" if e.f else "res://font/diplomata-sc-latin-400-normal.woff2"); l.font_size = 72; l.pixel_size = .0125 * e.s; l.modulate = e.c; l.outline_modulate = Color(.05, .01, .15); l.outline_size = 22; l.double_sided = false; l.line_spacing = -14; add_child(l); l.position = p; l.rotation.y = e.yaw
 			if p.y < .1 and p.z < 60: l.rotation.x = -PI / 2
-			signs.append([l, e.text])
+			l.visibility_range_begin = 5.0; signs.append([l, e.text])
 		"tray":
 			trays.append({id = e.id, p = p}); var n := built(func(k): k.shape(tray_shape(), Transform3D(Basis(), Vector3(0, .48, 0))); k.solid = false; for s in 3: k.box(0, s * .42, 0, 2.6, .10, 2.0, [k.MINT, k.CREAM, k.GOLD][s], 11); if s: for c in 4: k.box(-1.2 if c % 2 else 1.2, 0, -.9 if c < 2 else .9, .1, .95, .1, k.NAVY))
 			n.position = p + Vector3(-4, 0, -1.5) if e.id == "plaza" else p + (Vector3(-p.x, 0, -p.z).normalized() * -2.4 if p.length() > 1 else Vector3.ZERO)
@@ -135,6 +135,8 @@ func spawn(i: int, e: Dictionary) -> void:
 			for j in e.n: var n := built(func(k): k.box(0, -.4, 0, 4, .4, 4, k.LIME if j % 2 else k.GOLD, 11, k.CREAM, 2), true, true); movers.append({t = "wheel", n = n, e = e, j = j, hub = hub})
 		"pig": if not save.crack.has("p%d" % i): make_pig(i, p)
 		"poster": make_poster(e)
+		"lot": make_lot(e)
+		"race": make_race(e)
 		"warden": make_warden(e)
 		"npc": make_npc(e)
 
@@ -144,6 +146,38 @@ func tram_mesh(k, ph: float) -> void:
 	for c in 4: k.box(-1.65 if c % 2 else 1.65, 0, -3.8 if c < 2 else 3.8, .16, 3.4, .16, k.GOLD)
 	k.box(0, 3.4, 0, 4.0, .35, 8.6, k.UV, 11, k.PINK, 7); k.solid = false; k.box(0, -1.0, 0, 2.6, .5, 6, k.NAVY)
 	for s in [-1, 1]: k.ball(Vector3(s, .2, 4.3), Vector3(.45, .45, .3), k.CREAM, 14, 10)
+
+# ---------- forty lots, four rush jobs ----------
+func make_lot(e: Dictionary) -> void:
+	if save.lots.has(str(e.i)): return
+	var n := Node3D.new(); add_child(n); n.position = e.p; lot_shape(n, e.i); lots.append({n = n, i = e.i, p = e.p})
+func lot_shape(n: Node3D, i: int) -> void:
+	for s in Lots.L[i][2]:
+		var c := Color(Lots.C[s[7]]); var at := Vector3(s[1], s[2], s[3])
+		match s[0]:
+			"s": part(n, sph(1.0), at, c, true, 6).scale = Vector3(s[4], s[5], s[6])
+			"b": part(n, boxm(Vector3(s[4], s[5], s[6])), at, c, true, 6)
+			"c": if s[6] > .01: part(n, cylm(s[4], s[5], s[6]), at, c, true, 6)
+			"k": part(n, caps(s[4], s[5]), at, c, true, 6)
+func take_lot(l: Dictionary) -> void:
+	lots.erase(l); save.lots[str(l.i)] = 1; l.n.queue_free(); sfx("yes", 1.2); puff(l.p, 14, Color(1, .3, .6), 6, .18); save.coins += 3; hud.lot(l.i); store()
+	if save.lots.size() in [10, 20, 30, 40]: hud.note("A new cuff. See LOTS in the docket.")
+func make_race(e: Dictionary) -> void:
+	var n := Node3D.new(); add_child(n); n.position = e.p; n.rotation.y = e.yaw; part(n, cylm(.12, .16, 2.6), Vector3(0, 1.3, 0), Color(.1, .06, .3), true); part(n, rbox(Vector3(1.8, 1.8, .3), .1), Vector3(0, 3.1, 0), Color(1, .95, .8), true, 4, Color(1, .3, .55)); part(n, caps(.07, .8), Vector3(0, 3.4, .2), Color(.1, .06, .3)); part(n, caps(.07, .6), Vector3(.2, 3.1, .2), Color(.1, .06, .3)).rotation.z = PI / 2
+	var l := Label3D.new(); l.text = "RUSH JOB"; l.font = load("res://font/diplomata-sc-latin-400-normal.woff2"); l.font_size = 64; l.pixel_size = .006; l.outline_size = 20; l.outline_modulate = Color(.05, .01, .15); l.modulate = Color(1, .85, .3); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 4.5; l.visibility_range_begin = 8.0; n.add_child(l); races.append(e)
+func start_race(e: Dictionary) -> void:
+	run = {e = e, i = 0, t = 0.0}; sfx("snap"); hud.note("%s  par %d, gold %.1f" % [e.n, e.par, e.gold])
+	if not ringn: ringn = MeshInstance3D.new(); var m := TorusMesh.new(); m.inner_radius = 1.75; m.outer_radius = 2.15; m.rings = 28; m.ring_segments = 8; ringn.mesh = m; ringn.material_override = mat(Color(1, .8, .15), 2, Color(1, .3, .55), true); ringn.rotation.x = PI / 2; add_child(ringn)
+func race_step(dt: float) -> void:
+	if ringn: ringn.visible = not run.is_empty()
+	if run.is_empty(): return
+	run.t += dt; var q: Vector3 = run.e.pts[run.i]; ringn.position = q + Vector3.UP; ringn.rotation.y += dt * 2.5
+	if (pl.global_position + Vector3.UP - ringn.position).length() < 3.0:
+		run.i += 1; sfx("coin", .9 + run.i * .05); puff(ringn.position, 8, Color(1, .8, .15), 6)
+		if run.i >= run.e.pts.size():
+			var t: float = run.t; var id: String = run.e.id; var had: int = save.races.get(id + "_m", 0); var md: int = 2 if t <= run.e.gold else 1 if t <= run.e.par else 0; var pay: int = maxi(0, md - had) * 20
+			save.races[id] = minf(t, save.races.get(id, 999.0)); save.races[id + "_m"] = maxi(had, md); save.coins += pay; sfx("deed" if md == 2 else "yes", 1.3); hud.stamp(["LATE", "ON TIME", "EARLY"][md], "%.1f seconds" % t + (",  %d coins" % pay if pay else "")); run = {}; store()
+	elif run.t > run.e.par * 2.5: run = {}; hud.note("Rush job expired.")
 
 # ---------- people ----------
 func make_warden(e: Dictionary) -> void: # a rubber stamp with one eye
@@ -171,6 +205,9 @@ func warden_step(w: Dictionary, dt: float) -> void:
 	if w.st == "fly":
 		w.v.y -= 30 * dt; w.p += w.v * dt; w.b.rotation.x += dt * 11; var gy := ground(w.p)
 		if w.v.y < 0 and w.p.y <= gy: w.p.y = gy; w.st = "stun"; w.t = 6.0; sfx_at("step", w.p, .6); puff(w.p, 6)
+		for x in wardens: if x != w and x.n.visible and x.st != "fly" and x.p.distance_to(w.p) < 2.0: launch(x, Vector3(w.v.x, 0, w.v.z).normalized(), .8); hud.note("Two for one.")
+		for c in cracks.duplicate(): if c.position.distance_to(w.p) < 3.6: crack_open(c)
+		for q in pigs.duplicate(): if q.p.distance_to(w.p) < 2.2: smash_pig(q)
 		if w.p.y < -40: w.p = w.home; w.st = "stun"; w.t = 8
 	elif w.st == "stun":
 		w.b.rotation.x = lerp_angle(w.b.rotation.x, PI / 2, .2); w.b.position.y = .5; w.bub.text = "z z"; w.cone.visible = false
@@ -206,9 +243,9 @@ func warden_step(w: Dictionary, dt: float) -> void:
 func ground(p: Vector3) -> float:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 40, 1, [pl.get_rid()])); return r.position.y if r else -60.0
 func caught(w: Dictionary) -> void:
-	var l := mini(10, save.coins); save.coins -= l; save.stamps += 1; sfx("stamp"); shake = .6; pl.lock = true; hud.stamp("DENIED", "10 coins, and out you go" if l else "You had nothing. They stamped you anyway."); w.st = "back"; w.see = 0
+	var ks := ["glide", "leap", "flick"]; var lost_: String = ks[save.stamps % 3]; save.stamps += 1; save.lien = lost_; unseen = 0; run = {}; sfx("stamp"); shake = .6; pl.lock = true; hud.stamp("SEIZED", {glide = "They've taken your glide.", leap = "They've taken your long jump.", flick = "They've taken your flick."}[lost_] + " Pay 10 at an in-tray, or lie low."); w.st = "back"; w.see = 0
 	for x in wardens: if x.st == "chase": x.st = "back"; x.see = 0
-	await get_tree().create_timer(1.1).timeout; pl.warp(nearest_tray()); pl.lock = false; store()
+	await get_tree().create_timer(1.5).timeout; pl.warp(nearest_tray()); pl.lock = false; store()
 func nearest_tray() -> Vector3:
 	var b := Vector3(0, 1, 19); var d := 1e9; for t in trays: if t.p.distance_to(pl.global_position) < d: d = t.p.distance_to(pl.global_position); b = t.p + Vector3.UP * .6
 	return b
@@ -282,7 +319,7 @@ func make_coins() -> void:
 	coin_mm = MultiMesh.new(); coin_mm.transform_format = MultiMesh.TRANSFORM_3D; var c := cylm(.42, .42, .12, 18); coin_mm.mesh = c
 	for i in ents.size(): if ents[i].t == "coin": coins.append({p = ents[i].p, k = str(i), day = ents[i].get("day", false), on = not save.got.has(str(i))})
 	coin_mm.instance_count = coins.size(); var n := MultiMeshInstance3D.new(); n.multimesh = coin_mm; n.cast_shadow = 0
-	var m := ShaderMaterial.new(); var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded,shadows_disabled; varying vec3 o; varying vec3 n; void vertex(){ vec3 v=vec3(VERTEX.x,VERTEX.z,VERTEX.y); float a=TIME*2.6+MODEL_MATRIX[3].x*.4+MODEL_MATRIX[3].z*.4; mat2 r=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))); o=v; v.xz=r*v.xz; vec3 q=vec3(NORMAL.x,NORMAL.z,NORMAL.y); q.xz=r*q.xz; n=q; NORMAL=q; VERTEX=v+vec3(0.,sin(TIME*2.+MODEL_MATRIX[3].x)*.08,0.); } void fragment(){ float r=length(o.xy); vec3 c=mix(vec3(1.,.70,.04),vec3(1.,.93,.45),step(.5,fract(r*7.+.2*sin(atan(o.y,o.x)*8.)))); c=mix(c,vec3(.12,.02,.12),step(.36,r)); c=mix(c,vec3(1.,.55,.03),step(.405,r)); ALBEDO=c*(.55+.55*smoothstep(-.3,.7,n.x+n.y*.6)); }"
+	var m := ShaderMaterial.new(); var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded,shadows_disabled; varying vec3 o; varying vec3 n; void vertex(){ vec3 v=vec3(VERTEX.x,VERTEX.z,VERTEX.y); float a=TIME*2.6+MODEL_MATRIX[3].x*.4+MODEL_MATRIX[3].z*.4; mat2 r=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))); o=v; v.xz=r*v.xz; vec3 q=vec3(NORMAL.x,NORMAL.z,NORMAL.y); q.xz=r*q.xz; n=q; NORMAL=q; v*=smoothstep(1.4,3.4,length((MODELVIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz)); VERTEX=v+vec3(0.,sin(TIME*2.+MODEL_MATRIX[3].x)*.08,0.); } void fragment(){ float r=length(o.xy); vec3 c=mix(vec3(1.,.70,.04),vec3(1.,.93,.45),step(.5,fract(r*7.+.2*sin(atan(o.y,o.x)*8.)))); c=mix(c,vec3(.12,.02,.12),step(.36,r)); c=mix(c,vec3(1.,.55,.03),step(.405,r)); ALBEDO=c*(.55+.55*smoothstep(-.3,.7,n.x+n.y*.6)); }"
 	s.code = s.code.replace("render_mode unshaded,", "render_mode unshaded,cull_disabled,"); m.shader = s; n.material_override = m; add_child(n); coin_vis()
 func coin_vis() -> void:
 	for i in coins.size(): var c = coins[i]; coin_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * (1.25 if c.on and (not c.day or gone("night")) else .0001)), c.p))
@@ -312,14 +349,18 @@ func slam(p: Glove) -> void:
 	for i in p.get_slide_collision_count():
 		var c = p.get_slide_collision(i).get_collider()
 		if c and is_instance_valid(c) and c.get_meta("k", "") == "crack" and not c.is_queued_for_deletion():
-			sfx("crack"); shake = .8; save.crack[str(c.get_meta("i"))] = 1; for k in 5: puff(c.position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), 10, Color(1, .93, .75), 9, .5)
-			cracks.erase(c); c.collision_layer = 0; c.queue_free(); hud.note("It gave way."); store()
+			crack_open(c)
+func crack_open(c: Node3D) -> void:
+	sfx("crack"); shake = .8; save.crack[str(c.get_meta("i"))] = 1; for k in 5: puff(c.position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), 10, Color(1, .93, .75), 9, .5)
+	cracks.erase(c); c.collision_layer = 0; c.queue_free(); hud.note("It gave way."); store()
 
 func target() -> Dictionary: # what the action button would do
 	var P := pl.global_position
 	if pl.st != "move" or pl.lock: return {}
 	for t in ending: if t.p.distance_to(P) < 4.6: return {k = "end", l = t.w, o = t}
 	for n in npcs: if n.n.position.distance_to(P) < 3.4: return {k = "npc", l = "FIT" if n.id == "fitter" else "ASK", o = n}
+	if save.lien != "": for t in trays: if t.p.distance_to(P) < 5.0: return {k = "pay", l = "PAY 10", o = t}
+	for r in races: if run.is_empty() and r.p.distance_to(P) < 3.4: return {k = "race", l = "RUSH", o = r}
 	for d in doors: if d.p.distance_to(P) < 4.4: return {k = "door", l = "KNOCK", o = d}
 	return {}
 func context() -> bool:
@@ -335,6 +376,10 @@ func context() -> bool:
 			if t.o.e.code == "": open_door(t.o)
 			else: hud.keypad(t.o)
 		"end": finale(t.o.w)
+		"race": start_race(t.o)
+		"pay":
+			if save.coins < 10: sfx("no"); hud.note("You need 10 coins.")
+			else: save.coins -= 10; save.lien = ""; sfx("yes"); hud.note("Paid. You may have it back."); store()
 	return true
 func open_door(d: Dictionary) -> void:
 	doors.erase(d); save.open[d.e.id] = 1; sfx("door"); store(); var n: Node3D = d.n; for c in n.get_children(): if c is CollisionShape3D: c.disabled = true
@@ -408,6 +453,11 @@ func _physics_process(dt: float) -> void:
 		for i in coins.size():
 			var c = coins[i]
 			if c.on and absf(c.p.x - P.x) < 1.6 and absf(c.p.z - P.z) < 1.6 and absf(c.p.y - P.y) < 1.9 and (not c.day or gone("night")): c.on = false; save.got[c.k] = 1; coin_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * .0001), c.p)); gain(1, c.p)
+		race_step(dt)
+		for l in lots: if l.p.distance_to(P) < 1.9: take_lot(l); break
+		if save.lien != "":
+			unseen += dt; for w in wardens: if w.st == "chase" or w.see > .05: unseen = 0
+			if unseen > 60: save.lien = ""; sfx("yes"); hud.note("They've forgotten about it. So should you."); store()
 		for it in items: if it.p.distance_to(P) < 2.8 and not pl.lock: take(it); break
 		for t in trays: if save.tray != t.id and t.p.distance_to(pl.global_position) < 5: save.tray = t.id; sfx("blip"); hud.note("Forwarding address updated."); store()
 func move_it(m: Dictionary) -> void:
@@ -433,6 +483,7 @@ func _process(dt: float) -> void:
 	if mode == "play" and int(stride / PI) != int(s0 / PI) and pl.speed > 1.5: sfx("step", 1.15 if not pl.crouch else 1.4, -7.0 if not pl.crouch else -15.0)
 	pl.animate(dt, T)
 	for it in items: it.o.rotation.y += dt * 1.4; it.o.position.y = sin(T * 2) * .15; it.beam.visible = it.p.distance_to(pp) > 14 and save.pin == it.id
+	for l in lots: l.n.visible = l.p.distance_to(pp) < 55; l.n.rotation.y = T * 1.3; l.n.position.y = l.p.y + sin(T * 2 + l.i) * .12
 	for n in npcs:
 		var d: Vector3 = pp - n.n.position; if d.length() > 60: n.n.visible = false; continue
 		n.n.visible = not (mode == "end" and save.end == "FORECLOSE"); n.b.scale.y = 1 + sin(T * 2.2 + n.ph) * .025; n.hd.rotation.z = sin(T * 1.1 + n.ph) * .10
@@ -463,12 +514,19 @@ func camera(dt: float, pp: Vector3) -> void:
 	var want := pp + Vector3.UP * 1.7; var fy := minf(1, dt * (5.0 if pl.was_floor or pl.velocity.y < -6 or pl.st == "climb" else 2.6))
 	cam_look = Vector3(lerpf(cam_look.x, want.x, minf(1, dt * 16)), lerpf(cam_look.y, want.y, fy), lerpf(cam_look.z, want.z, minf(1, dt * 16))); cam_look.y = clampf(cam_look.y, want.y - 2.2, want.y + 1.6)
 	var fall := clampf((-pl.velocity.y - 14) * .02, 0, .4) if pl.st == "move" else 0.0; var pt := cam_pitch - fall; var d := Vector3(sin(cam_yaw) * cos(pt), -sin(pt), cos(cam_yaw) * cos(pt)); var full := 7.6 + pl.speed * .07
-	var hit := clip(cam_look, cam_look + d * full); var l := cam_look.distance_to(hit); cam_d = minf(l, lerpf(cam_d, l, minf(1, dt * 4)))
+	var hit := clip(cam_look, cam_look + d * full); var l := cam_look.distance_to(hit)
+	if l < 4.0: over = minf(1, over + dt * 4)
+	elif l > 5.5: over = maxf(0, over - dt * 1.5)
+	if over > .01: # squeezed: rise and look over the glove instead of into its back
+		pt = lerpf(pt, minf(pt, -.85), over); d = Vector3(sin(cam_yaw) * cos(pt), -sin(pt), cos(cam_yaw) * cos(pt)); l = cam_look.distance_to(clip(cam_look, cam_look + d * full))
+	cam_d = minf(l, lerpf(cam_d, l, minf(1, dt * 4)))
 	cam.look_at_from_position(cam_look + d * cam_d + j, cam_look + Vector3.UP * .35); cam.fov = lerpf(cam.fov, 74.0 if pl.st == "wire" or pl.speed > 14 else 66.0, dt * 4)
 	pl.tilt.visible = cam_d > 1.3
 func clip(a: Vector3, b: Vector3) -> Vector3:
-	var sp := get_world_3d().direct_space_state; var q := PhysicsRayQueryParameters3D.create(a, b, 1, [pl.get_rid()]); var r := sp.intersect_ray(q); if r.is_empty(): return b - (b - a).normalized() * .0
-	return r.position + (a - b).normalized() * .35
+	var sp := get_world_3d().direct_space_state # a fat probe, so the lens never sits against a wall or behind a post
+	if not eye: eye = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = .55; eye.shape = s; eye.collision_mask = 1; eye.exclude = [pl.get_rid()]
+	eye.transform = Transform3D(Basis(), a); eye.motion = b - a; var f := sp.cast_motion(eye); if f[0] > .12: return a.lerp(b, f[0])
+	var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [pl.get_rid()])); return b if r.is_empty() else r.position + (a - b).normalized() * .35
 
 # ---------- memory ----------
 func store() -> void:
@@ -479,9 +537,11 @@ func load_save() -> void:
 	if not FileAccess.file_exists(PATH): return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if d is Dictionary: for k in d: save[k] = d[k]
-	save.coins = int(save.coins); save.stamps = int(save.stamps); for k in save.visits: save.visits[k] = int(save.visits[k])
+	save.coins = int(save.coins); save.cuff = int(save.cuff); for k in save.races: save.races[k] = int(save.races[k]) if k.ends_with("_m") else save.races[k]
+	save.stamps = int(save.stamps); for k in save.visits: save.visits[k] = int(save.visits[k])
 func wipe() -> void:
-	for k in ["taken", "off", "got", "up", "open", "crack", "visits"]: save[k] = {}
+	save.lien = ""; save.cuff = 0
+	for k in ["taken", "off", "got", "up", "open", "crack", "visits", "lots", "races"]: save[k] = {}
 	save.coins = 0; save.tray = "plaza"; save.end = ""; save.time = 0.0; save.pin = ""; save.stamps = 0; store()
 	for k in ["day", "noface", "nodoor", "nored", "paper"]: RenderingServer.global_shader_parameter_set(k, 0.0)
 	get_tree().reload_current_scene()
